@@ -52,41 +52,65 @@ def get_drives() -> None:
     from wmi import WMI
 
     wmi_constructor: Any = WMI()
+
+    # Sort disks by numeric DeviceID (PHYSICALDRIVE#)
+    disks: list[Any] = sorted(wmi_constructor.Win32_DiskDrive(), key = lambda d: int(d.DeviceID.upper().replace("\\\\.\\PHYSICALDRIVE", "")))
     disk: Any
 
-    for disk in wmi_constructor.Win32_DiskDrive(InterfaceType="USB"):
-        # MediaType may vary by vendor, so we check for "Removable"
-        if disk.MediaType and "Removable" not in disk.MediaType:
+    for disk in disks:
+        if disk.InterfaceType not in ("IDE", "NVMe", "SATA", "SCSI", "USB"):
             continue
 
-        # Calculations
         partition: Any
-        logical_disk: Any
+        logical_disk: Any = None
+        has_logical_disks: bool = False        
+        total_size: int = 0
+        total_used: int = 0
 
         for partition in disk.associators("Win32_DiskDriveToDiskPartition"):
             for logical_disk in partition.associators("Win32_LogicalDiskToPartition"):
-                size: int = int(logical_disk.Size)
-                free: int = int(logical_disk.FreeSpace)
-                used: int = size - free
-                used_percentage: float = used / size * 100
+                has_logical_disks: bool = True
+                size: int = int(logical_disk.Size or 0)
+                free: int = int(logical_disk.FreeSpace or 0)
+                total_size += size
+                total_used += (size - free)
 
+        # Fallback for partitionless / unformatted disks
+        if not has_logical_disks:
+            total_size = int(disk.Size or 0)
+            total_used = 0
+
+        if total_size == 0:
+            continue
+
+        used_percentage: float = (total_used / total_size * 100) if total_size else 0
         device_id: int = int(disk.DeviceID.upper().replace("\\\\.\\PHYSICALDRIVE", ""))
-        is_read_only: bool = is_volume_read_only(logical_disk.DeviceID)
+        is_read_only: bool = is_volume_read_only(logical_disk.DeviceID) if logical_disk is not None else False
 
         # Display
         print(f"DeviceID: {device_id}")
         print(f"Model: {disk.Model}")
-        print(f"MediaType: {disk.MediaType}")
-        print(f"Size (Used / Total): {round(used / (1024**3), 2)} / {round(size / (1024**3), 2)} GB ({round(used_percentage, 2)}%)")
+        print(f"InterfaceType: {disk.InterfaceType}")
+        print(
+            f"Size (Used / Total): "
+            f"{round(total_used / (1024**3), 2)} / "
+            f"{round(total_size / (1024**3), 2)} GB "
+            f"({round(used_percentage, 2)}%)"
+        )
 
-        # Get partitions
-        for partition in disk.associators("Win32_DiskDriveToDiskPartition"):
-            # Get logical drives (drive letters)
-            for logical_disk in partition.associators("Win32_LogicalDiskToPartition"):
-                print(f"- Drive Letter: {logical_disk.DeviceID}")
-                print(f"- File System: {logical_disk.FileSystem}")
-                print(f"- Volume Name: {logical_disk.VolumeName}")
-                print(f"- Read-only: {"Yes" if is_read_only else "No"}")
+        if not has_logical_disks:
+            print("- Partitions: None (Unformatted / Offline)")
+
+        else:
+            for partition in disk.associators("Win32_DiskDriveToDiskPartition"):
+                for logical_disk in partition.associators("Win32_LogicalDiskToPartition"):
+                    print(f"- Drive Letter: {logical_disk.DeviceID}")
+                    print(f"- File System: {logical_disk.FileSystem}")
+                    print(f"- Volume Name: {logical_disk.VolumeName}")
+                    print(
+                        f"- Read-only: "
+                        f"{"Yes" if is_read_only else "No"}"
+                    )
 
         print("-" * 5)
 

@@ -42,7 +42,7 @@ Get-Help .\SCRIPT.ps1 -Full
 ```
 
 ## Technologies
-- [Windows PowerShell 5.1](https://learn.microsoft.com/powershell/)
+- [Windows PowerShell](https://learn.microsoft.com/powershell/)
 - [Windows Storage module](https://learn.microsoft.com/powershell/module/storage/): `Get-Disk`, `Get-Partition`, `Get-Volume`, `Set-Disk`
 - Windows Registry: `StorageDevicePolicies`
 

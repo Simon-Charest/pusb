@@ -23,6 +23,7 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 .\Get-Drives.ps1
 
 # Requirement: Windows PowerShell -> Run As Administrator
+Start-Process powershell -Verb RunAs
 
 # Set any drive to read-only, including internal ones (except the Windows drive)
 .\Set-DriveReadOnly.ps1 DeviceID

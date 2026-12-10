@@ -25,17 +25,17 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 # Requirement: Windows PowerShell -> Run As Administrator
 Start-Process powershell -Verb RunAs
 
-# Set any drive to read-only, including internal ones (except the Windows drive)
-.\Set-DriveReadOnly.ps1 DeviceID
-
-# Set any drive to writable, including internal ones
-.\Set-DriveWritable.ps1 DeviceID
-
 # Set all USB drives to read-only (replug connected drives)
 .\Set-AllUsbDrivesReadOnly.ps1
 
 # Set all USB drives to writable (replug connected drives; does not undo Set-DriveReadOnly.ps1)
 .\Set-AllUsbDrivesWritable.ps1
+
+# Set any drive to read-only, including internal ones (except the Windows drive)
+.\Set-DriveReadOnly.ps1 DeviceID
+
+# Set any drive to writable, including internal ones
+.\Set-DriveWritable.ps1 DeviceID
 
 # For help on any script
 Get-Help .\SCRIPT.ps1 -Full

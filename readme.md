@@ -47,6 +47,12 @@ cd C:\source\pusb
 # Set all USB drives to writable (replug connected drives; does not undo Set-DriveReadOnly.ps1)
 .\Set-AllUsbDrivesWritable.ps1
 
+# List USB drives only
+.\Get-UsbDrives.ps1
+
+# Restart a USB drive, similar to replugging it
+.\Restart-UsbDrive.ps1 DeviceID
+
 # Set any drive to read-only, including internal ones (except the Windows drive)
 .\Set-DriveReadOnly.ps1 DeviceID
 

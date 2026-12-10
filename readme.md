@@ -13,6 +13,18 @@ git clone https://github.com/Simon-Charest/pusb.git
 cd C:\source\pusb
 ```
 
+## Upgrade PowerShell (optional)
+```powershell
+# Install
+winget install --id Microsoft.PowerShell --source winget
+
+# Upgrade
+winget upgrade --id Microsoft.PowerShell
+
+# Start
+pwsh
+```
+
 ## Run
 
 ```powershell
@@ -22,8 +34,12 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 # List all drives, including internal ones
 .\Get-Drives.ps1
 
-# Requirement: Windows PowerShell -> Run As Administrator
-Start-Process powershell -Verb RunAs
+# Requirement: PowerShell -> Run As Administrator (choose one)
+Start-Process pwsh -Verb RunAs # PowerShell >= 6.0 (2018-01)
+Start-Process powershell -Verb RunAs # Windows PowerShell [1.0 (2006) - 5.1 (2016)]
+
+# In the new window
+cd C:\source\pusb
 
 # Set all USB drives to read-only (replug connected drives)
 .\Set-AllUsbDrivesReadOnly.ps1

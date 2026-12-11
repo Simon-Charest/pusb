@@ -1,6 +1,8 @@
 #!/bin/sh
 # Linux: make USB drives read-only as soon as they are plugged in, and not mounted automatically.
-# Usage: sudo ./set-usb-readonly.sh [--undo]
+# Usage:
+#   chmod +x set-usb-readonly.sh
+#   sudo ./set-usb-readonly.sh [--undo]
 set -e
 rule=/etc/udev/rules.d/99-usb-readonly.rules
 

@@ -86,28 +86,125 @@ For drives connected now, `AllDrives` is mostly a loop: it runs the same Windows
 
 **Warning:** `Set-DriveReadOnly.ps1` does not take the drive offline first, so Windows may still be writing to it when it gets locked, which can corrupt its file system. Close all files and programs using the drive before locking it.
 
+---
+
 ## Linux (Ubuntu)
 
 `scripts/set-usb-readonly.sh` makes every USB drive read-only as soon as it is plugged in (enclosures, docks, sticks), and stops the desktop from mounting it. Run it once, before plugging in the drives: it survives restarts. The kernel then refuses every write to them (`blockdev --setro`), including mounting, which can replay a journal or clear a "dirty" flag.
 
 This is a software write blocker. For evidence that may go to court, prefer a hardware write blocker on the source, and use this as a second layer.
 
+### Setup (once)
+
 ```bash
-cd psDrive/scripts
+cd ~/source/psDrive/scripts
 chmod +x set-usb-readonly.sh
 
-# Lock USB drives plugged in from now on (drives already plugged in: unplug them and plug them back in)
-sudo ./set-usb-readonly.sh
+# ewfacquire (E01 images) and tmux (keeps the acquisition running if SSH drops)
+sudo apt install ewf-tools tmux
+```
 
-# Check after plugging in a drive: RO 1 = read-only (its partitions are locked with it)
+**First time only:** test the lock with a scratch drive you do not care about, never with evidence. After step 1, plug it in, then:
+
+```bash
+# Must FAIL with "Operation not permitted" or "read-only" (if it succeeds, it overwrites one sector)
+sudo dd if=/dev/zero of=/dev/sdX bs=512 count=1 seek=2048 oflag=direct
+
+# Must fail too (or fall back to read-only)
+sudo mount /dev/sdX1 /mnt
+```
+
+### 1. Lock USB drives
+
+```bash
+# USB drives plugged in from now on are read-only and not mounted automatically.
+# Drives already plugged in are not changed: unplug them and plug them back in.
+sudo ./set-usb-readonly.sh
+```
+
+### 2. Plug in the source drive and check it
+
+Only checks: nothing here writes to the evidence.
+
+```bash
+# Find the source (sdX below): it must show RO 1 = read-only (its partitions are locked with it)
 lsblk -o NAME,TRAN,RO,SIZE,MODEL,SERIAL
 
-# Unlock one drive, such as a copy destination (until it is unplugged)
-sudo blockdev --setrw /dev/sdX
+# Must print 1
+sudo blockdev --getro /dev/sdX
+```
 
-# Undo: back to the Linux default
+### 3. Plug in the destination drive and unlock it
+
+It arrives locked like any USB drive (sdY below: check with `lsblk` that it is NOT the source).
+
+```bash
+sudo blockdev --setrw /dev/sdY
+sudo mkdir -p /mnt/dest
+sudo mount /dev/sdY1 /mnt/dest
+sudo mkdir -p /mnt/dest/case01
+```
+
+If the destination is an internal disk instead, skip this step and use a folder on it, such as `~/cases/case01`, in the next steps.
+
+### 4. Acquire
+
+```bash
+# An acquisition takes hours. Over SSH, a dropped connection would kill it, so run it inside tmux
+tmux new -s acquire
+
+args=(
+  -u                                              # unattended: no prompts
+  -t /mnt/dest/case01/ev01                        # output path, no extension (.E01, .E02, ...)
+  -C "case01"                                     # case number
+  -E "EV01"                                       # evidence number
+  -e "Your Name"                                  # examiner
+  -D "BRAND MODEL SIZE, serial XXXX"              # description
+  -N "USB enclosure, udev read-only rule active"  # notes
+  -f encase6                                      # E01 version (FTK Imager reads it)
+  -c deflate:fast                                 # compression: good speed/size balance
+  -d sha256                                       # add SHA-256 (MD5 is always computed)
+  -m fixed                                        # media type: fixed disk
+  -M physical                                     # whole physical disk, not a partition
+  -S 4GiB                                         # size of each .E0x segment
+  -l /mnt/dest/case01/ev01.log                    # log: hashes and read errors
+  /dev/sdX                                        # source drive (must show RO 1 in lsblk)
+)
+sudo ewfacquire "${args[@]}"
+
+# To leave tmux with the acquisition still running: Ctrl+B, then D
+# To come back: tmux attach -t acquire
+```
+
+### 5. Verify
+
+```bash
+# The image matches the hashes stored inside it
+sudo ewfverify -d sha256 /mnt/dest/case01/ev01.E01
+
+# The source did not change: must match the SHA-256 in ev01.log
+sudo sha256sum /dev/sdX
+
+# Show the case details and hashes stored in the image
+ewfinfo /mnt/dest/case01/ev01.E01
+```
+
+### 6. Unmount the destination and unplug both drives
+
+```bash
+sync
+sudo umount /mnt/dest
+```
+
+### 7. Unlock USB drives (optional)
+
+Only if USB drives should behave normally again. Drives still plugged in stay as they are until unplugged.
+
+```bash
 sudo ./set-usb-readonly.sh --undo
 ```
+
+---
 
 ## Technologies
 - [Windows PowerShell](https://learn.microsoft.com/powershell/)

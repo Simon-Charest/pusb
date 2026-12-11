@@ -1,4 +1,4 @@
-# PowerShell USB (PUSB)
+# psDrive: PowerShell Drive solution
 
 A small set of PowerShell scripts to list the drives on a Windows PC and make them read-only or writable. You can change a single drive, or all USB drives at once, to protect files from accidental changes or deletion. There is nothing to install.
 
